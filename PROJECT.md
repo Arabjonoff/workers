@@ -45,6 +45,8 @@ Company (korxona/obunachi)
   `WorkCategory`, `Day`, `Work`, `BalanceHistory`, `BugWork`
 - Bilvosita, 2026-07-17'da qo'shildi: `Turnover` (`client__company`),
   `ProductTurnover` (`product__company`), `RecipeItem` (`product__company`)
+- Bilvosita, 2026-07-26'da qo'shildi: `ProductionLog` (`company`),
+  `ProductionLogItem` (`log__company`)
 
 ### Global (tenant tushunchasi yo'q, ataylab)
 `Backup` (tizim loglari), `DateModel` (oxirgi o'zgarish vaqtlari — keshni
@@ -56,6 +58,13 @@ yangilash uchun), `SavolJavob` (FAQ).
 qancha xom-ashyo ketishini belgilaydi. Narx va zaxira yetarliligi
 `dashboard/views.py`dagi `_material_price`/`_material_stock`/`_recipe_cost`/
 `_recipe_stock_check` funksiyalari orqali hisoblanadi (`/usta/recipe/<id>/`).
+
+### Ishlab chiqarish audit-jurnali — 2026-07-26'da qo'shildi
+`ProductionLog` (kim, qachon, nechta dona, qaysi omborga, tannarx) va
+`ProductionLogItem` (har bir sarflangan xom-ashyo miqdori) — `produce_recipe`
+view (`dashboard/views.py`) har bir "Ishlab chiqarish" amalida shu ikki
+yozuvni `transaction.atomic()` ichida yaratadi. Har bir mahsulot sahifasida
+(`/usta/recipe/<id>/`) "Ishlab chiqarish tarixi" jadvali sifatida ko'rsatiladi.
 
 ### Obuna (`Company` modeli)
 ```python
@@ -149,9 +158,10 @@ ro'yxati), `add/`, `edit/<id>/`, `toggle/<id>/` (blok/ochish), `renew/<id>/`
 
 ## Test
 
-`main/tests/test_tenant_isolation.py` — 12 ta test: cross-tenant IDOR
-himoyasi (dashboard va API), obuna muddati tugashi/uzaytirish. Ishga
-tushirish:
+`main/tests/test_tenant_isolation.py` — 15 ta test: cross-tenant IDOR
+himoyasi (dashboard va API), obuna muddati tugashi/uzaytirish, Ishlab
+chiqarish audit-jurnali (log yaratilishi, zaxira yetmasa log yaratilmasligi,
+cross-tenant himoyasi). Ishga tushirish:
 ```bash
 python manage.py test main.tests.test_tenant_isolation
 ```
@@ -182,6 +192,12 @@ buyruqlari va bajarilmagan ishlar — [DEPLOYMENT.md](DEPLOYMENT.md) da.
 > tushirilishi kerak — aks holda "Retseptlar" bo'limi `OperationalError`
 > beradi (`standard_price` ustuni/`RecipeItem` jadvali bo'lmaydi).
 
+> ⚠️ **2026-07-26**: `main/migrations/0003_productionlog_productionlogitem.py`
+> qo'shildi (Ishlab chiqarish audit-jurnali uchun). Production serverga
+> deploy qilishda albatta `python manage.py migrate` ishga tushirilishi
+> kerak — aks holda Retseptlar sahifasidagi "Ishlab chiqarish" amali
+> `OperationalError` beradi.
+
 ## Kelajakda e'tibor berish kerak bo'lgan joylar
 
 - Haqiqiy to'lov (Payme/Click) integratsiyasi yo'q — `Company.price`/`plan`
@@ -189,16 +205,16 @@ buyruqlari va bajarilmagan ishlar — [DEPLOYMENT.md](DEPLOYMENT.md) da.
 - SMS yuborish (`main/funcs.py`, `dashboard/sms_sender.py`, `api/views.py`
   ichidagi `sms_send`) uchinchi-tomon `xssh.uz` API'siga bog'liq — token/ID
   qattiq kodga yozilgan, kelajakda `.env`ga ko'chirish tavsiya etiladi.
-- Media fayllar (ishchi rasmlari) va PostgreSQL bazasi uchun avtomatik
-  backup hali sozlanmagan.
+- Media fayllar va baza uchun avtomatik backup kodi qo'shildi
+  (`main.cronjobs.run_backup`, 2026-07-17), lekin **serverda hali
+  faollashtirilmagan** — `DEPLOYMENT.md` → "Backup sozlash (bir martalik)"
+  bo'yicha bir martalik qo'lda qadam kerak. Backup hozircha faqat
+  serverning o'z diskiga yoziladi, serverdan tashqariga (bulut/boshqa
+  server) ko'chirish hali yo'q.
 - `Turnover.finished`/`rejected` maydonlari hozircha ishlatilmaydi — Sotuv/Olish
   bitta bosqichda darhol yakunlanadi, "qoralama → tasdiqlash" oqimi yo'q.
 - Ombordan mijozsiz chiqim (yaroqsiz mahsulotni hisobdan chiqarish) hali yo'q
   — "Mahsulot chiqim" hozircha ataylab "Sotuv" bilan bir xil oqimga yo'naltirilgan.
-- "Ishlab chiqarish" (`produce_recipe`) hech qanday audit-yozuv (kim, qachon
-  ishlab chiqardi) qoldirmaydi — faqat `PIS.mount`larni to'g'ridan-to'g'ri
-  o'zgartiradi. Kerak bo'lsa, kelajakda alohida "ishlab chiqarish tarixi"
-  modeli/jurnali qo'shish mumkin.
 
 ## Mavjud dashboard bo'limlari — qisqa xarita
 
@@ -223,6 +239,13 @@ qolmagan.
 Har bir bajarilgan ishning batafsil yozuvi [WORK_LOG.md](WORK_LOG.md) da.
 Bu yerda faqat yakunlangan yirik bosqichlar ro'yxati yuritiladi:
 
+- **2026-07-26** — **Ishlab chiqarish audit-jurnali** qo'shildi — retsept
+  asosida ishlab chiqarilganda endi kim, qachon, nechta dona, qaysi omborga
+  va qanday tannarx bilan ishlab chiqargani, hamda qaysi xom-ashyodan qancha
+  sarflangani saqlanadi (`ProductionLog`/`ProductionLogItem`, yangi
+  `0003_productionlog_productionlogitem.py` migratsiyasi). Har bir mahsulot
+  retsept sahifasida "Ishlab chiqarish tarixi" jadvali ko'rinadi. Batafsil:
+  `WORK_LOG.md`.
 - **2026-07** — Tenant izolyatsiyasi to'liq qayta ishlab chiqildi (yuqoridagi
   "Tenant izolyatsiyasi" bo'limiga qarang).
 - **2026-07-17** — Admin panel sidebar tekshirildi, placeholder bo'limlar
@@ -257,3 +280,8 @@ Bu yerda faqat yakunlangan yirik bosqichlar ro'yxati yuritiladi:
   zaxiralidan boshlab) va tayyor mahsulot omborga qo'shiladi, zaxira
   yetmasa hech narsa o'zgarmaydi. Retseptlar bo'limi endi to'liq ishlaydigan
   aylanma (hisob-kitobdan — real ombor harakatigacha). Batafsil: `WORK_LOG.md`.
+- **2026-07-17** — Avtomatik zaxira nusxalash (`run_backup`) qo'shildi —
+  har kuni 03:00'da baza (`pg_dump`/SQLite) va `media/` `backups/`ga
+  zaxiralanadi, 14 kundan eski nusxalar o'chiriladi. **Serverda
+  faollashtirish uchun bir martalik qo'lda qadam kerak** (`DEPLOYMENT.md`).
+  Batafsil: `WORK_LOG.md`.

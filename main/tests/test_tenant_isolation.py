@@ -7,6 +7,7 @@ from rest_framework.test import APIClient
 
 from main.models import (
     Company, AdminProfile, WorkerProfile, WorkCategory, Storage, Client as ClientModel,
+    Product, RecipeItem, PIS, ProductionLog,
 )
 from main.cronjobs import check_subscriptions
 
@@ -164,3 +165,57 @@ class SubscriptionEnforcementTestCase(TestCase):
         api.credentials(HTTP_AUTHORIZATION=f'Token {self.token}')
         resp = api.get('/api/v1/workers/')
         self.assertEqual(resp.status_code, 200)
+
+
+class ProductionLogTestCase(TestCase):
+    def setUp(self):
+        self.company_a, self.admin_a, self.user_a = make_tenant('Company A', 'admin_prod_a')
+        self.storage_a = Storage.objects.create(company=self.company_a, name='Storage A', type=1)
+        self.material_a = Product.objects.create(
+            company=self.company_a, name='Fanera', type=1, m_type=1, standard_price=1000
+        )
+        self.finished_a = Product.objects.create(company=self.company_a, name='Shkaf', type=2, m_type=1)
+        RecipeItem.objects.create(product=self.finished_a, material=self.material_a, mount=3)
+        PIS.objects.create(
+            company=self.company_a, product=self.material_a, mount=100, start_mount=100, storage=self.storage_a
+        )
+
+    def test_produce_creates_log_and_consumes_material(self):
+        c = Client()
+        c.login(username='admin_prod_a', password='pass12345')
+        resp = c.post(f'/usta/recipe/{self.finished_a.id}/produce/', {'count': '10', 'storage': self.storage_a.id})
+        self.assertEqual(resp.status_code, 302)
+
+        log = ProductionLog.objects.get(product=self.finished_a)
+        self.assertEqual(log.count, 10)
+        self.assertEqual(log.storage, self.storage_a)
+        self.assertEqual(log.admin, self.admin_a)
+        self.assertEqual(log.total_cost, 30000)
+
+        item = log.items.get()
+        self.assertEqual(item.material, self.material_a)
+        self.assertEqual(item.mount, 30)
+
+        pis = PIS.objects.get(product=self.material_a, storage=self.storage_a)
+        self.assertEqual(pis.mount, 70)
+
+        detail_resp = c.get(f'/usta/recipe/{self.finished_a.id}/')
+        self.assertEqual(detail_resp.status_code, 200)
+        self.assertContains(detail_resp, 'Fanera')
+        self.assertContains(detail_resp, 'admin_prod_a')
+
+    def test_insufficient_stock_creates_no_log(self):
+        c = Client()
+        c.login(username='admin_prod_a', password='pass12345')
+        c.post(f'/usta/recipe/{self.finished_a.id}/produce/', {'count': '1000', 'storage': self.storage_a.id})
+        self.assertFalse(ProductionLog.objects.filter(product=self.finished_a).exists())
+        pis = PIS.objects.get(product=self.material_a, storage=self.storage_a)
+        self.assertEqual(pis.mount, 100)
+
+    def test_cross_tenant_cannot_produce_others_product(self):
+        make_tenant('Company B', 'admin_prod_b')
+        c = Client()
+        c.login(username='admin_prod_b', password='pass12345')
+        resp = c.post(f'/usta/recipe/{self.finished_a.id}/produce/', {'count': '1', 'storage': self.storage_a.id})
+        self.assertEqual(resp.status_code, 404)
+        self.assertFalse(ProductionLog.objects.filter(product=self.finished_a).exists())

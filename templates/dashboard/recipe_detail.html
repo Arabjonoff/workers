@@ -73,6 +73,37 @@
 
     <div class="card soft-card">
       <div class="card-body">
+        <h4 class="card-title mb-3">Ishlab chiqarish tarixi</h4>
+        {% if production_logs %}
+        <div class="table-responsive">
+          <table class="tbl-modern">
+            <thead><tr><th>Sana</th><th>Soni</th><th>Ombor</th><th>Kim</th><th>Tannarx</th><th>Sarflangan hom-ashyo</th></tr></thead>
+            <tbody>
+              {% for log in production_logs %}
+              <tr>
+                <td>{{log.created|date:"d.m.Y H:i"}}</td>
+                <td>{{log.count|floatformat:0}} dona</td>
+                <td>{{log.storage.name}}</td>
+                <td>{{log.admin.user.username}}</td>
+                <td>{{log.total_cost|intcomma}} so'm</td>
+                <td>
+                  {% for item in log.items.all %}
+                  {{item.material.name}}: {{item.mount}}{% if not forloop.last %}, {% endif %}
+                  {% endfor %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="text-muted">Hali ishlab chiqarish bo'lmagan.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card soft-card">
+      <div class="card-body">
         <h4 class="card-title mb-4">Retsept (1 dona uchun kerakli hom-ashyo)</h4>
         {% if not materials %}
         <p class="text-muted">Boshqa mahsulot yo'q — avval Mahsulotlar bo'limida hom-ashyo qo'shing.</p>

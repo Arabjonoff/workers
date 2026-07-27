@@ -6,6 +6,125 @@ yangisi tepada). Loyihaning umumiy holati va kelajakdagi ishlar uchun
 
 ---
 
+## 2026-07-26 — Ishlab chiqarish audit-jurnali qo'shildi
+
+**Kontekst:** PROJECT.md'da "Ishlab chiqarish (`produce_recipe`) hech qanday
+audit-yozuv (kim, qachon ishlab chiqardi) qoldirmaydi" deb "kelajakda
+e'tibor" sifatida belgilangan edi. Foydalanuvchi bilan kelishilgan holda
+(bir nechta variant taklif qilinib, shu tanlandi) shu ishni bajardim.
+
+**Nima qilindi:**
+- `main/models.py`ga ikkita yangi model qo'shildi (`RecipeItem`dan keyin):
+  `ProductionLog` (`company`, `product`, `storage`, `admin`, `count`,
+  `total_cost`, `created`, `TENANT_LOOKUP='company'`) — bosh yozuv, va
+  `ProductionLogItem` (`log`, `material`, `mount`, `TENANT_LOOKUP='log__company'`)
+  — har bir sarflangan xom-ashyo miqdori (bir ishlab chiqarishda bir nechta
+  xom-ashyo bo'lishi mumkin, shuning uchun alohida jadval).
+- Yangi migratsiya: `main/migrations/0003_productionlog_productionlogitem.py`
+  (`makemigrations` orqali avtomatik generatsiya qilindi, qo'lda yozilmadi).
+- `dashboard/views.py` — `produce_recipe`ning mavjud `transaction.atomic()`
+  bloki ichida (xom-ashyo kamayishi va PIS yangilanishidan keyin) endi
+  `ProductionLog` va har bir xom-ashyo uchun `ProductionLogItem` yaraladi.
+  Tannarx mavjud `_recipe_cost()` funksiyasi orqali hisoblanadi (yangi
+  hisob-kitob mantig'i yozilmadi, mavjudi qayta ishlatildi). Xato/rollback
+  holatida log ham yaratilmaydi, chunki bitta `atomic()` blok ichida.
+- `RecipeDetailView.get()`ga `production_logs` context qo'shildi (shu
+  mahsulot bo'yicha oxirgi 30 ta yozuv, `select_related`/`prefetch_related`
+  bilan optimallashtirilgan).
+- `templates/dashboard/recipe_detail.html`ga "Ishlab chiqarish" kartasidan
+  keyin yangi "Ishlab chiqarish tarixi" kartasi qo'shildi — jadval: sana,
+  soni, ombor, kim (admin), tannarx, sarflangan xom-ashyo ro'yxati.
+
+**Qamrov qarori:** foydalanuvchi bilan aniqlashtirildi — jurnal faqat har
+bir mahsulotning retsept sahifasida (`/usta/recipe/<id>/`) ko'rsatiladi,
+alohida umumiy "barcha ishlab chiqarishlar" sahifasi hozircha qo'shilmadi
+(kerak bo'lsa keyin qo'shish mumkin, `ProductionLog.company`ga to'g'ridan-to'g'ri
+FK bo'lgani uchun oson).
+
+**Yangi/o'zgartirilgan fayllar:** `main/models.py` (`ProductionLog`,
+`ProductionLogItem`), `main/migrations/0003_productionlog_productionlogitem.py`,
+`dashboard/views.py` (`produce_recipe`, `RecipeDetailView.get`),
+`templates/dashboard/recipe_detail.html`,
+`main/tests/test_tenant_isolation.py` (yangi `ProductionLogTestCase`).
+
+**Test qilindi:** `main/tests/test_tenant_isolation.py`ga 3 ta yangi test
+qo'shildi va butun fayl (15 ta test, avvalgi 12 + yangi 3) `python manage.py
+test main.tests.test_tenant_isolation` orqali muvaffaqiyatli o'tdi:
+1. Oddiy ishlab chiqarish (10 dona, 1:3 retsept) — `ProductionLog.count=10`,
+   `total_cost=30000` (10 × 3 × 1000 so'm), `ProductionLogItem.mount=30`,
+   PIS zaxirasi 100→70 to'g'ri kamaygani, va `/usta/recipe/<id>/` sahifasi
+   200 qaytarib, jadvalda xom-ashyo nomi va admin username'i ko'ringani
+   tasdiqlandi (template render xatosiz).
+2. Zaxira yetarli bo'lmagan holatda (1000 dona so'ralganda) hech qanday
+   `ProductionLog` yaratilmagani va PIS o'zgarmagani tasdiqlandi.
+3. Boshqa tenant (Company B) admin'i Company A'ning mahsuloti uchun
+   `produce_recipe`ni chaqira olmasligi (404, `get_object_or_404(...,
+   company=company)` orqali) va log yaratilmagani tasdiqlandi — cross-tenant
+   himoyasi mavjud infratuzilma patternidan foydalanadi.
+`python manage.py check` va `makemigrations --check` toza o'tdi.
+
+**Kelajakda e'tibor:** hozircha jurnal faqat retsept sahifasida — agar
+keyinchalik barcha mahsulotlar bo'yicha umumiy "Ishlab chiqarish tarixi"
+sahifasi (filtrlash/eksport bilan) kerak bo'lsa, `ProductionLog` modeli
+buni qo'shish uchun tayyor (qo'shimcha view/URL/template kifoya, model
+o'zgarishi kerak emas).
+
+---
+
+## 2026-07-17 — Avtomatik zaxira nusxalash (backup) qo'shildi
+
+**Kontekst:** DEPLOYMENT.md'da "Media fayllar va baza uchun hali avtomatik
+backup sozlanmagan" deb belgilangan edi. Foydalanuvchi bilan kelishilgan
+holda shu ishni bajardim.
+
+**Nima qilindi:**
+- `main/cronjobs.py`ga `run_backup()` funksiyasi qo'shildi — mavjud
+  `create_day`/`check_subscriptions` bilan bir xil pattern (oddiy funksiya,
+  `CRONJOBS` orqali `django_crontab` chaqiradi, alohida yangi mexanizm
+  o'ylab topilmadi).
+- Baza: PostgreSQL bo'lsa `pg_dump` (gzip bilan siqilgan), SQLite bo'lsa
+  (mahalliy dev) fayl nusxasi — `settings.DATABASES['default']['ENGINE']`ga
+  qarab avtomatik tanlanadi.
+- Media: `settings.MEDIA_ROOT` `.tar.gz` qilib arxivlanadi (bo'sh bo'lmasa).
+- Barchasi `BASE_DIR/backups/` papkasiga, 14 kunlik saqlash muddati bilan
+  (eskisi avtomatik o'chadi). `.gitignore`ga `backups/` qo'shildi.
+- `CRONJOBS`ga (`config/settings.py`) har kuni 03:00'da ishga tushadigan
+  qilib ro'yxatga olindi.
+- Muvaffaqiyat/xatolik holati `Backup` modeliga yoziladi (bu model
+  hozircha hech qanday panelda ko'rsatilmaydi — faqat audit uchun).
+
+**Test qilindi (mahalliy, SQLite):** `run_backup()` chaqirildi — baza
+fayli va media arxivi to'g'ri yaratildi (tar tarkibi tekshirildi). Sun'iy
+ravishda 20 kunlik "eski" fayl yaratib, keyingi `run_backup()` chaqiruvida
+u to'g'ri o'chirilgani, yangi fayllar esa qolgani tasdiqlandi (rotatsiya
+ishlaydi). `python manage.py check` va `makemigrations --check --dry-run`
+toza o'tdi (bu o'zgarish DB sxemasiga tegmaydi, migratsiya kerak emas).
+
+**PostgreSQL yo'li sandboxda sinalmadi** (sandbox'da root huquqi yo'q,
+PostgreSQL o'rnatib bo'lmadi) — kod standart `pg_dump` chaqiruvi bo'lib,
+mantiqiy jihatdan to'g'ri, lekin production serverda birinchi marta
+ishga tushirilganda tekshirib ko'rish tavsiya etiladi (`DEPLOYMENT.md`da
+aniq buyruqlar yozilgan).
+
+**MUHIM — serverda qo'lda bajarish kerak** (men serverga SSH orqali
+ulana olmayman, faqat kodni tayyorlay olaman): yangi `CRONJOBS` yozuvi
+faollashishi uchun serverda bir marta
+`python manage.py crontab remove && python manage.py crontab add`
+ishga tushirilishi kerak. Batafsil qadamlar: `DEPLOYMENT.md` →
+"Backup sozlash (bir martalik)".
+
+**Yangi/o'zgartirilgan fayllar:** `main/cronjobs.py` (`run_backup`),
+`config/settings.py` (`CRONJOBS`), `.gitignore` (`backups/`),
+`DEPLOYMENT.md` (yangi bo'lim + holat jadvali yangilandi).
+
+**Kelajakda e'tibor:** bu backup faqat serverning o'z diskiga yozadi —
+server nobud bo'lsa (disk, VPS o'chishi) yordam bermaydi. Keyingi qadam:
+`backups/` papkasini muntazam serverdan tashqariga (boshqa server,
+S3/bulut) ko'chirish — bunga tayyor bo'lganda ayting, joylashuvni
+kelishib olamiz.
+
+---
+
 ## 2026-07-17 — Retseptlar: "Ishlab chiqarish" (avtomatik ombordan ayirish)
 
 **Nima qilindi:** Retsept sahifasiga (`/usta/recipe/<id>/`) "Ishlab

@@ -1019,6 +1019,10 @@ class RecipeDetailView(LoginRequiredMixin, View):
             count = Decimal('1')
         cost, missing_price = _recipe_cost(product, company)
         check_rows, max_producible = _recipe_stock_check(product, company, count)
+        production_logs = ProductionLog.objects.filter(product=product, company=company) \
+            .select_related('storage', 'admin__user') \
+            .prefetch_related('items__material') \
+            .order_by('-created')[:30]
         context = {
             'product': product,
             'items': items,
@@ -1029,6 +1033,7 @@ class RecipeDetailView(LoginRequiredMixin, View):
             'count': count,
             'check_rows': check_rows,
             'max_producible': max_producible,
+            'production_logs': production_logs,
         }
         return render(request, 'dashboard/recipe_detail.html', context)
 
@@ -1105,6 +1110,8 @@ def produce_recipe(request, product_id):
             details = ', '.join(f"{r['material'].name} (yetmaydi: {r['shortage']})" for r in not_enough)
             raise ValueError(f'Xom-ashyo yetarli emas: {details}')
 
+        unit_cost, _ = _recipe_cost(product, company)
+
         with transaction.atomic():
             for item in items:
                 _consume_material(item.material, company, item.mount * count)
@@ -1116,6 +1123,13 @@ def produce_recipe(request, product_id):
             if created:
                 pis.start_mount = count
             pis.save()
+
+            log = ProductionLog.objects.create(
+                company=company, product=product, storage=storage, admin=request.user.admin,
+                count=count, total_cost=unit_cost * count,
+            )
+            for item in items:
+                ProductionLogItem.objects.create(log=log, material=item.material, mount=item.mount * count)
 
         messages.success(request, f'{count} dona "{product.name}" ishlab chiqarildi va "{storage.name}" omboriga qo`shildi.')
     except Exception as error:

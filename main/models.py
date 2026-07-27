@@ -288,6 +288,39 @@ class RecipeItem(models.Model):
         return f'{self.product.name}: {self.mount} x {self.material.name}'
 
 
+class ProductionLog(models.Model):
+    """Ishlab chiqarish audit-yozuvi: kim, qachon, qancha ishlab chiqardi."""
+    TENANT_LOOKUP = 'company'
+    objects = TenantManager()
+
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name='production_logs')
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='production_logs')
+    storage = models.ForeignKey(Storage, on_delete=models.CASCADE)
+    admin = models.ForeignKey(AdminProfile, on_delete=models.CASCADE, related_name='production_logs')
+    count = models.DecimalField(max_digits=12, decimal_places=2)
+    total_cost = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created']
+
+    def __str__(self):
+        return f'{self.count} x {self.product.name} ({self.created})'
+
+
+class ProductionLogItem(models.Model):
+    """Bitta ishlab chiqarish yozuvida qaysi hom-ashyodan qancha sarflangani."""
+    TENANT_LOOKUP = 'log__company'
+    objects = TenantManager()
+
+    log = models.ForeignKey(ProductionLog, on_delete=models.CASCADE, related_name='items')
+    material = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='production_consumptions')
+    mount = models.DecimalField(max_digits=12, decimal_places=2)
+
+    def __str__(self):
+        return f'{self.mount} x {self.material.name}'
+
+
 class PIS(models.Model): # Product in storage
     TENANT_LOOKUP = 'company'
     objects = TenantManager()

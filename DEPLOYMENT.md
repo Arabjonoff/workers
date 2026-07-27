@@ -137,6 +137,36 @@ qadamni avtomatlashtirmagan, qo'lda bajarish kerak):
 python manage.py crontab remove && python manage.py crontab add
 ```
 
+## Backup sozlash (bir martalik, serverda qo'lda bajarish kerak)
+
+`main.cronjobs.run_backup` kodi 2026-07-17'da qo'shildi va `CRONJOBS`ga
+ro'yxatdan o'tgan, lekin **yangi cronjob serverda faollashishi uchun
+yuqoridagi `crontab remove && crontab add` buyrug'i bir marta qo'lda ishga
+tushirilishi kerak** (keyingi oddiy deploy'lar bu qadamni talab qilmaydi,
+faqat `CRONJOBS` ro'yxati o'zgarganda kerak bo'ladi):
+
+```bash
+ssh -i ~/.ssh/workers_server_key root@5.104.108.235
+cd /var/www/workers.uz/app
+source venv/bin/activate
+python manage.py crontab remove && python manage.py crontab add
+crontab -l   # 3 ta vazifa ko'rinishi kerak (create_day, check_subscriptions, run_backup)
+
+# pg_dump serverda borligini tekshiring (odatda `postgresql` paketi bilan birga o'rnatiladi):
+which pg_dump
+
+# Ixtiyoriy: birinchi backup'ni qo'lda sinab ko'rish (kutish shart emas, darhol natija ko'rinadi):
+python manage.py shell -c "from main.cronjobs import run_backup; run_backup()"
+ls -la backups/
+```
+
+Zaxira nusxalar `/var/www/workers.uz/app/backups/` papkasida saqlanadi
+(`.gitignore`da — gitga tushmaydi). 14 kundan eski fayllar avtomatik
+o'chiriladi. Xatolik yoki muvaffaqiyat holati `Backup` modeliga yoziladi
+(hozircha hech qanday panelda ko'rsatilmaydi — faqat bazada, tekshirish
+uchun `python manage.py shell -c "from main.models import Backup;
+print(Backup.objects.last().info)"`).
+
 ## Hozirgi holat / bajarilmagan ishlar
 
 - [x] **DNS**: `workers.uz` va `www.workers.uz` — `5.104.108.235`ga to'g'ri
@@ -158,7 +188,16 @@ python manage.py crontab remove && python manage.py crontab add
 - [ ] Demo/test ma'lumot (`setup_data.py`) production serverga **yuklanmagan** —
       bazada faqat super-admin bor. Haqiqiy korxonalarni `/super/` panelidan
       qo'shish kerak.
-- [ ] Media fayllar (`media/`) va baza uchun hali avtomatik backup sozlanmagan.
+- [x] **Backup**: `main.cronjobs.run_backup` — har kuni 03:00'da bazani
+      (PostgreSQL'da `pg_dump`, SQLite'da fayl nusxasi) va `media/`
+      papkasini (`.tar.gz`) `BASE_DIR/backups/` ichiga zaxiralaydi, 14
+      kundan eski nusxalarni avtomatik o'chiradi (`CRONJOBS`,
+      `config/settings.py`). **Kod 2026-07-17'da qo'shildi, lekin serverda
+      hali faollashtirilmagan** — quyidagi "Backup sozlash (bir martalik)"
+      bo'limiga qarang. Faqat serverning o'zidagi diskka yozadi — real
+      falokatdan (server nobud bo'lishi) himoya qilmaydi, kelajakda
+      `backups/`ni serverdan tashqariga (masalan boshqa server/bulut)
+      ko'chirish tavsiya etiladi.
 - [x] **CI/CD**: GitHub Actions orqali sozlangan — `master`ga push testlardan
       o'tsa avtomatik production'ga deploy qiladi (yuqoridagi "CI/CD" bo'limiga
       qarang).

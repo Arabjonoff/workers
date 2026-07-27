@@ -68,6 +68,7 @@ INSTALLED_APPS = [
 CRONJOBS = [
     ('0 0 * * *', 'main.cronjobs.create_day'),
     ('5 0 * * *', 'main.cronjobs.check_subscriptions'),
+    ('0 3 * * *', 'main.cronjobs.run_backup'),
 ]
 
 from django.contrib.messages import constants as messages
