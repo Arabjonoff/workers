@@ -6,6 +6,41 @@ yangisi tepada). Loyihaning umumiy holati va kelajakdagi ishlar uchun
 
 ---
 
+## 2026-09-12 — Sentry (xatoliklarni kuzatish) ulandi
+
+**Kontekst:** Loyihada production'dagi xatoliklarni kuzatish umuman yo'q
+edi — foydalanuvchi xato chiqganda ekran skrinshotini yuborib xabar
+qilishga majbur bo'lardi. Foydalanuvchi so'rovi bo'yicha ("loyiham uchun
+qanday mcp ishlatsam...") Sentry MCP connector orqali Sentry'da yangi
+loyiha (`workers-django`, org: `workers-sg`, team: `workers`) yaratildi
+va DSN olindi, so'ng bu Django ilovasiga ulandi.
+
+**Nima qilindi:**
+- `requirements.txt` — `sentry-sdk==2.19.2` qo'shildi.
+- `config/settings.py` — `ALLOWED_HOSTS`dan keyin: agar `.env`da
+  `SENTRY_DSN` bo'lsa, `sentry_sdk.init()` chaqiriladi
+  (`DjangoIntegration`, `traces_sample_rate=0.1`,
+  `send_default_pii=False`, `environment` — `DEBUG`ga qarab
+  `development`/`production`). DSN bo'lmasa hech narsa ishga tushmaydi —
+  lokal ishlashga ta'sir qilmaydi.
+- `.env.example` — `SENTRY_DSN=` qatori qo'shildi (izoh bilan).
+
+**Serverga qo'llash (foydalanuvchi qo'lda bajarishi kerak):**
+1. Production serverdagi `.env` fayliga qo'shish:
+   `SENTRY_DSN=https://5393082e7085fe8088b19cf0f1e64a4a@o4512069318279168.ingest.de.sentry.io/4512069330403408`
+2. `pip install -r requirements.txt` (yangi `sentry-sdk` paketini o'rnatish uchun)
+3. `sudo systemctl restart workers-uz.service`
+
+**Test qilindi:** Sandbox'da `manage.py check` DSN yo'q holatda ham,
+soxta DSN bilan ham xatosiz o'tdi — kod ishlaydi, faqat haqiqiy DSN
+kiritilgandan keyin real xatoliklar Sentry'ga boradi.
+
+**Eslatma:** Bu qadamdan keyin men (Claude) Sentry MCP orqali chatda
+to'g'ridan-to'g'ri "qanday xatolar bor?" deb so'rasangiz, Sentry'dagi
+issue'larni topib bera olaman.
+
+---
+
 ## 2026-07-26 — Ishlab chiqarish audit-jurnali qo'shildi
 
 **Kontekst:** PROJECT.md'da "Ishlab chiqarish (`produce_recipe`) hech qanday

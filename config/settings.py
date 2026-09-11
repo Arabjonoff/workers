@@ -36,6 +36,22 @@ if not DEBUG and SECRET_KEY == _DEV_SECRET_KEY:
 
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get('ALLOWED_HOSTS', '*').split(',') if h.strip()]
 
+# Sentry — production'dagi xatoliklarni avtomatik kuzatish uchun.
+# SENTRY_DSN .env'da bo'lmasa, hech narsa ishga tushmaydi (lokal ishlashga ta'siri yo'q).
+SENTRY_DSN = os.environ.get('SENTRY_DSN', '')
+if SENTRY_DSN:
+    import sentry_sdk
+    from sentry_sdk.integrations.django import DjangoIntegration
+
+    sentry_sdk.init(
+        dsn=SENTRY_DSN,
+        integrations=[DjangoIntegration()],
+        # Xato bo'lgan har bir requestni yuboradi; performance trace'larni cheklab qo'yamiz.
+        traces_sample_rate=0.1,
+        send_default_pii=False,
+        environment=('production' if not DEBUG else 'development'),
+    )
+
 # nginx/gunicorn ortida HTTPS to'g'ri aniqlanishi uchun (secure cookie, redirect va h.k.)
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 CSRF_COOKIE_SECURE = not DEBUG
