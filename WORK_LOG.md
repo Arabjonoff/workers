@@ -39,6 +39,17 @@ kiritilgandan keyin real xatoliklar Sentry'ga boradi.
 to'g'ridan-to'g'ri "qanday xatolar bor?" deb so'rasangiz, Sentry'dagi
 issue'larni topib bera olaman.
 
+**Yakuniy holat (deploy tasdiqlandi):** Dastlab serverdagi `requirements.txt`
+eski bo'lgani uchun (`config/settings.py`/`requirements.txt` o'zgarishlari
+hali GitHub'ga push qilinmagan edi) `ModuleNotFoundError: No module named
+'sentry_sdk'` xatosi chiqdi. Foydalanuvchi o'zgarishlarni
+`git add && git commit && git push origin master` orqali GitHub'ga
+yubordi, GitHub Actions CI/CD avtomatik deploy qildi. Shundan keyin
+serverda `python manage.py shell -c "sentry_sdk.capture_message(...)"`
+orqali test xabar yuborildi va Sentry'da **WORKERS-DJANGO-1** sifatida
+ko'rindi — ulanish to'liq ishlayapti deb tasdiqlandi, issue "resolved"
+qilib yopildi (bu shunchaki test edi).
+
 ---
 
 ## 2026-07-26 — Ishlab chiqarish audit-jurnali qo'shildi

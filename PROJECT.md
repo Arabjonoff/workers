@@ -198,12 +198,6 @@ buyruqlari va bajarilmagan ishlar — [DEPLOYMENT.md](DEPLOYMENT.md) da.
 > kerak — aks holda Retseptlar sahifasidagi "Ishlab chiqarish" amali
 > `OperationalError` beradi.
 
-> ⚠️ **2026-09-12**: Sentry ulandi, lekin faollashtirish uchun production
-> serverda: (1) `.env`ga `SENTRY_DSN=https://5393082e7085fe8088b19cf0f1e64a4a@o4512069318279168.ingest.de.sentry.io/4512069330403408`
-> qo'shish, (2) `pip install -r requirements.txt` (yangi `sentry-sdk`),
-> (3) `sudo systemctl restart workers-uz.service`. Shu qadamlar bajarilmaguncha
-> production xatoliklari Sentry'ga bormaydi.
-
 ## Kelajakda e'tibor berish kerak bo'lgan joylar
 
 - Haqiqiy to'lov (Payme/Click) integratsiyasi yo'q — `Company.price`/`plan`
@@ -245,12 +239,13 @@ qolmagan.
 Har bir bajarilgan ishning batafsil yozuvi [WORK_LOG.md](WORK_LOG.md) da.
 Bu yerda faqat yakunlangan yirik bosqichlar ro'yxati yuritiladi:
 
-- **2026-09-12** — **Sentry ulandi** (xatoliklarni kuzatish). Sentry MCP
-  orqali `workers-sg` tashkilotida `workers-django` loyihasi yaratildi,
-  Django kodi `sentry_sdk` bilan ulandi (`config/settings.py`, faqat
-  `.env`da `SENTRY_DSN` bo'lsa ishlaydi). **Production serverda hali
-  `.env`ga DSN qo'shilmagan va paket o'rnatilmagan** — pastdagi "Deploy
-  va production" ogohlantirishiga qarang. Batafsil: `WORK_LOG.md`.
+- **2026-09-12** — **Sentry ulandi** (xatoliklarni kuzatish) va production'da
+  tasdiqlandi. Sentry MCP orqali `workers-sg` tashkilotida `workers-django`
+  loyihasi yaratildi, Django kodi `sentry_sdk` bilan ulandi
+  (`config/settings.py`, faqat `.env`da `SENTRY_DSN` bo'lsa ishlaydi).
+  Git orqali deploy qilindi, serverda test xabar yuborilib Sentry'da
+  ko'rinishi tasdiqlandi (`WORKERS-DJANGO-1`). Endi production xatoliklari
+  avtomatik Sentry'ga tushadi. Batafsil: `WORK_LOG.md`.
 - **2026-07-26** — **Ishlab chiqarish audit-jurnali** qo'shildi — retsept
   asosida ishlab chiqarilganda endi kim, qachon, nechta dona, qaysi omborga
   va qanday tannarx bilan ishlab chiqargani, hamda qaysi xom-ashyodan qancha
