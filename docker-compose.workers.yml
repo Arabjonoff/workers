@@ -1,0 +1,16 @@
+services:
+  workers:
+    build:
+      context: .
+      dockerfile: Dockerfile.workers
+    container_name: workers_backend
+    restart: always
+    env_file: .env
+    volumes:
+      - .:/app
+    networks:
+      - selen-textile_erp_net
+
+networks:
+  selen-textile_erp_net:
+    external: true

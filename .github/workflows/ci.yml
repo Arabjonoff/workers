@@ -70,11 +70,9 @@ jobs:
             cd /var/www/workers.uz/app
             git fetch origin master
             git reset --hard origin/master
-            source venv/bin/activate
-            pip install -r requirements.txt
-            python manage.py migrate
-            python manage.py collectstatic --noinput
-            systemctl restart workers-uz.service
+            docker compose -f docker-compose.workers.yml build
+            docker compose -f docker-compose.workers.yml up -d
+            docker compose -f docker-compose.workers.yml exec -T workers python manage.py migrate --noinput
           '
 
       - name: Health check
