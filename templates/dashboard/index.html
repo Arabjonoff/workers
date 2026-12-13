@@ -1,130 +1,558 @@
 {% extends 'dashboard/wrapper.html' %}
 {% load humanize %}
-<!-- partial -->
 
 {% block wrapper %}
-
 <style>
-    :root{
-        --c-primary:#4d83ff;
-        --c-warning:#ffc100;
-        --c-success:#71c016;
-        --c-danger:#ff4747;
-        --c-purple:#7859df;
-        --c-dark:#282f3a;
+    .dashboard-page{
+        --ink:#182230;
+        --muted:#6b7485;
+        --line:#e8edf5;
+        --surface:#fff;
+        --soft:#f5f7fb;
+        --primary:#4d83ff;
+        --violet:#7859df;
+        --green:#32b67a;
+        --amber:#f2b84b;
+        --red:#ee6868;
+        max-width:1500px;
+        margin:0 auto;
     }
-    .dash-hero{
-        background:linear-gradient(135deg,var(--c-primary) 0%,var(--c-purple) 100%);
-        border-radius:16px;color:#fff;padding:26px 30px;margin-bottom:24px;
-        box-shadow:0 10px 30px rgba(77,131,255,.25);
+    .dashboard-page *{box-sizing:border-box;}
+    .dashboard-heading{
+        display:flex;
+        align-items:flex-end;
+        justify-content:space-between;
+        gap:20px;
+        margin-bottom:24px;
     }
-    .dash-hero h2{color:#fff;font-weight:700;margin-bottom:6px;}
-    .dash-hero p{color:rgba(255,255,255,.85);margin:0;}
-    .stat-card{
-        background:#fff;border:none;border-radius:14px;padding:20px;
-        box-shadow:0 4px 18px rgba(40,47,58,.06);transition:.2s;height:100%;
+    .dashboard-heading h1{
+        margin:0 0 6px;
+        color:var(--ink);
+        font-size:28px;
+        font-weight:800;
+        letter-spacing:-.02em;
     }
-    .stat-card:hover{transform:translateY(-4px);box-shadow:0 10px 26px rgba(40,47,58,.12);}
-    .stat-ic{
-        width:52px;height:52px;border-radius:14px;display:flex;align-items:center;
-        justify-content:center;font-size:26px;color:#fff;margin-bottom:14px;
+    .dashboard-heading p{margin:0;color:var(--muted);font-size:14px;}
+    .dashboard-date{
+        display:flex;
+        align-items:center;
+        gap:9px;
+        padding:10px 14px;
+        border:1px solid var(--line);
+        border-radius:12px;
+        background:#fff;
+        color:var(--muted);
+        font-size:13px;
+        white-space:nowrap;
     }
-    .stat-card small{color:#9aa0ac;text-transform:uppercase;font-size:11px;letter-spacing:.5px;}
-    .stat-card h4{font-weight:700;margin:6px 0 0;color:var(--c-dark);}
-    .bg-primary-soft{background:linear-gradient(135deg,#4d83ff,#6f9cff);}
-    .bg-warning-soft{background:linear-gradient(135deg,#ffc100,#ffd44d);}
-    .bg-success-soft{background:linear-gradient(135deg,#71c016,#93d63f);}
-    .bg-danger-soft{background:linear-gradient(135deg,#ff4747,#ff7676);}
-    .chart-card{
-        background:#fff;border:none;border-radius:14px;padding:22px;
-        box-shadow:0 4px 18px rgba(40,47,58,.06);height:100%;margin-bottom:24px;
+    .dashboard-date i{color:var(--primary);font-size:18px;}
+
+    .welcome-card{
+        position:relative;
+        overflow:hidden;
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:24px;
+        min-height:178px;
+        margin-bottom:22px;
+        padding:30px 34px;
+        border-radius:22px;
+        color:#fff;
+        background:
+            radial-gradient(circle at 86% 20%,rgba(255,255,255,.22),transparent 24%),
+            radial-gradient(circle at 94% 92%,rgba(255,255,255,.13),transparent 22%),
+            linear-gradient(125deg,#366df0 0%,#6556dc 58%,#8065e7 100%);
+        box-shadow:0 18px 45px rgba(73,96,201,.22);
     }
-    .chart-card .title{font-weight:700;color:var(--c-dark);margin-bottom:2px;font-size:16px;}
-    .chart-card .sub{color:#9aa0ac;font-size:12px;margin-bottom:16px;}
-    .list-card{background:#fff;border:none;border-radius:14px;box-shadow:0 4px 18px rgba(40,47,58,.06);}
-    .list-card .card-title{font-weight:700;color:var(--c-dark);}
-    .list-card table{margin-bottom:0;}
-    .list-card table td,.list-card table th{border-color:#f0f2f6;vertical-align:middle;}
+    .welcome-card::after{
+        content:"";
+        position:absolute;
+        width:210px;
+        height:210px;
+        right:-75px;
+        top:-88px;
+        border:1px solid rgba(255,255,255,.18);
+        border-radius:50%;
+    }
+    .welcome-copy{position:relative;z-index:1;max-width:660px;}
+    .welcome-eyebrow{
+        display:inline-flex;
+        align-items:center;
+        gap:7px;
+        margin-bottom:12px;
+        padding:6px 11px;
+        border-radius:30px;
+        background:rgba(255,255,255,.14);
+        font-size:12px;
+        font-weight:600;
+    }
+    .welcome-card h2{
+        margin:0 0 8px;
+        color:#fff;
+        font-size:26px;
+        font-weight:800;
+        letter-spacing:-.02em;
+    }
+    .welcome-card p{margin:0;color:rgba(255,255,255,.82);font-size:14px;line-height:1.65;}
+    .welcome-mark{
+        position:relative;
+        z-index:1;
+        width:98px;
+        height:98px;
+        flex:0 0 98px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        border:1px solid rgba(255,255,255,.22);
+        border-radius:28px;
+        background:rgba(255,255,255,.12);
+        backdrop-filter:blur(8px);
+        font-size:46px;
+    }
+
+    .metric-grid{margin-bottom:22px;}
+    .metric-card{
+        height:100%;
+        padding:20px;
+        border:1px solid var(--line);
+        border-radius:18px;
+        background:var(--surface);
+        box-shadow:0 8px 26px rgba(27,37,56,.055);
+        transition:transform .18s ease,box-shadow .18s ease;
+    }
+    .metric-card:hover{transform:translateY(-3px);box-shadow:0 13px 32px rgba(27,37,56,.09);}
+    .metric-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+    .metric-icon{
+        width:44px;
+        height:44px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        border-radius:13px;
+        font-size:22px;
+    }
+    .metric-icon.primary{background:#edf3ff;color:#4d83ff;}
+    .metric-icon.green{background:#e8f8f1;color:#32b67a;}
+    .metric-icon.amber{background:#fff5df;color:#d99b28;}
+    .metric-icon.red{background:#ffeded;color:#ee6868;}
+    .metric-trend{
+        display:inline-flex;
+        align-items:center;
+        gap:4px;
+        padding:5px 8px;
+        border-radius:20px;
+        background:#f6f8fb;
+        color:var(--muted);
+        font-size:11px;
+        font-weight:600;
+    }
+    .metric-label{margin-top:17px;color:var(--muted);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.045em;}
+    .metric-value{margin-top:5px;color:var(--ink);font-size:24px;font-weight:800;letter-spacing:-.02em;}
+    .metric-value small{color:var(--muted);font-size:13px;font-weight:600;letter-spacing:0;}
+
+    .section-heading{
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:16px;
+        margin:2px 0 14px;
+    }
+    .section-heading h3{margin:0;color:var(--ink);font-size:17px;font-weight:800;}
+    .section-heading span{color:var(--muted);font-size:12px;}
+
+    .quick-grid{margin-bottom:24px;}
+    .quick-action{
+        height:100%;
+        display:flex;
+        align-items:center;
+        gap:14px;
+        padding:16px;
+        border:1px solid var(--line);
+        border-radius:15px;
+        background:#fff;
+        color:var(--ink);
+        text-decoration:none;
+        transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+    }
+    .quick-action:hover{
+        transform:translateY(-2px);
+        border-color:#cbd8ff;
+        box-shadow:0 10px 24px rgba(77,131,255,.11);
+        color:var(--ink);
+        text-decoration:none;
+    }
+    .quick-action-icon{
+        width:42px;
+        height:42px;
+        flex:0 0 42px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        border-radius:12px;
+        background:#eef3ff;
+        color:var(--primary);
+        font-size:21px;
+    }
+    .quick-action-copy{min-width:0;flex:1;}
+    .quick-action-copy strong{display:block;font-size:13.5px;font-weight:700;}
+    .quick-action-copy span{display:block;margin-top:3px;color:var(--muted);font-size:11.5px;}
+    .quick-action > i{color:#b9c1cf;font-size:18px;}
+
+    .dashboard-panel{
+        height:100%;
+        margin-bottom:22px;
+        border:1px solid var(--line);
+        border-radius:18px;
+        background:#fff;
+        box-shadow:0 8px 26px rgba(27,37,56,.055);
+    }
+    .panel-header{
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:14px;
+        padding:20px 22px 14px;
+    }
+    .panel-title h3{margin:0;color:var(--ink);font-size:16px;font-weight:800;}
+    .panel-title p{margin:4px 0 0;color:var(--muted);font-size:12px;}
+    .panel-badge{
+        padding:6px 10px;
+        border-radius:20px;
+        background:#eef3ff;
+        color:#4d83ff;
+        font-size:11px;
+        font-weight:700;
+        white-space:nowrap;
+    }
+    .panel-body{padding:6px 22px 22px;}
+    .chart-area{position:relative;height:275px;}
+    .chart-area canvas{max-height:100%;}
+
+    .finance-summary{
+        display:flex;
+        flex-direction:column;
+        gap:12px;
+        margin-top:16px;
+    }
+    .finance-row{
+        display:flex;
+        align-items:center;
+        gap:11px;
+        padding:11px 12px;
+        border-radius:12px;
+        background:#f8f9fc;
+    }
+    .finance-dot{width:9px;height:9px;border-radius:50%;flex:0 0 9px;}
+    .finance-dot.green{background:var(--green);}
+    .finance-dot.primary{background:var(--primary);}
+    .finance-dot.red{background:var(--red);}
+    .finance-copy{min-width:0;flex:1;}
+    .finance-copy span{display:block;color:var(--muted);font-size:11.5px;}
+    .finance-copy strong{display:block;margin-top:2px;color:var(--ink);font-size:13.5px;}
+
+    .rank-list{display:flex;flex-direction:column;}
+    .rank-row{
+        display:flex;
+        align-items:center;
+        gap:12px;
+        padding:13px 0;
+        border-bottom:1px solid #f0f3f7;
+    }
+    .rank-row:last-child{border-bottom:none;padding-bottom:2px;}
+    .rank-number{
+        width:28px;
+        height:28px;
+        flex:0 0 28px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        border-radius:9px;
+        background:#f1f4f8;
+        color:var(--muted);
+        font-size:12px;
+        font-weight:800;
+    }
+    .rank-row:first-child .rank-number{background:#eef3ff;color:var(--primary);}
+    .rank-avatar{
+        width:38px;
+        height:38px;
+        flex:0 0 38px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        border-radius:12px;
+        background:linear-gradient(135deg,#4d83ff,#7859df);
+        color:#fff;
+        font-size:13px;
+        font-weight:800;
+    }
+    .rank-copy{min-width:0;flex:1;}
+    .rank-copy strong{
+        display:block;
+        overflow:hidden;
+        color:var(--ink);
+        font-size:13px;
+        text-overflow:ellipsis;
+        white-space:nowrap;
+    }
+    .rank-copy span{display:block;margin-top:3px;color:var(--muted);font-size:11.5px;}
+    .rank-value{color:var(--ink);font-size:13px;font-weight:800;white-space:nowrap;}
+    .rank-value small{color:var(--muted);font-size:10.5px;font-weight:600;}
+    .empty-state{
+        padding:28px 12px;
+        text-align:center;
+        color:var(--muted);
+        font-size:13px;
+    }
+    .empty-state i{display:block;margin-bottom:8px;color:#cbd2df;font-size:34px;}
+
+    @media (max-width:991px){
+        .dashboard-heading{align-items:flex-start;}
+        .welcome-card{padding:26px;}
+        .welcome-mark{width:82px;height:82px;flex-basis:82px;font-size:38px;}
+    }
+    @media (max-width:767px){
+        .dashboard-heading{display:block;margin-bottom:18px;}
+        .dashboard-heading h1{font-size:24px;}
+        .dashboard-date{display:inline-flex;margin-top:12px;}
+        .welcome-card{
+            min-height:auto;
+            padding:24px;
+            border-radius:18px;
+        }
+        .welcome-card h2{font-size:22px;}
+        .welcome-mark{display:none;}
+        .metric-grid{margin-left:-5px;margin-right:-5px;}
+        .metric-grid > [class*='col-']{padding-left:5px;padding-right:5px;margin-bottom:10px;}
+        .metric-card{padding:16px;}
+        .metric-value{font-size:19px;}
+        .metric-trend{display:none;}
+        .quick-grid{margin-left:-5px;margin-right:-5px;}
+        .quick-grid > [class*='col-']{padding-left:5px;padding-right:5px;margin-bottom:10px;}
+        .quick-action{padding:13px;}
+        .quick-action-copy span{display:none;}
+        .panel-header{padding:18px 18px 12px;}
+        .panel-body{padding:4px 18px 18px;}
+        .chart-area{height:230px;}
+    }
 </style>
 
 <div class="main-panel">
-    <div class="content-wrapper">
+    <div class="content-wrapper dashboard-page">
         {% include 'messages.html' %}
 
-        <!-- Hero -->
-        <div class="dash-hero">
-            <h2>Xush kelibsiz, {{ admin.user.first_name|default:admin.user.username }} 👋</h2>
-            <p>Mebel ishlab chiqarish korxonangiz bo'yicha umumiy ko'rsatkichlar</p>
-        </div>
-
-        <!-- Stat cards -->
-        <div class="row">
-            <div class="col-md-3 col-6 mb-4">
-                <div class="stat-card">
-                    <div class="stat-ic bg-primary-soft"><i class="mdi mdi-cash-multiple"></i></div>
-                    <small>Berilgan summa</small>
-                    <h4>{{admin.gave_money|intcomma}} <span style="font-size:13px;color:#9aa0ac;">so'm</span></h4>
-                </div>
+        <div class="dashboard-heading">
+            <div>
+                <h1>Bosh sahifa</h1>
+                <p>Korxona faoliyati va asosiy ko‘rsatkichlar bir joyda</p>
             </div>
-            <div class="col-md-3 col-6 mb-4">
-                <div class="stat-card">
-                    <div class="stat-ic bg-warning-soft"><i class="mdi mdi-wallet-outline"></i></div>
-                    <small>Berilishi kerak</small>
-                    <h4>{{admin.workers_money|intcomma}} <span style="font-size:13px;color:#9aa0ac;">so'm</span></h4>
-                </div>
-            </div>
-            <div class="col-md-3 col-6 mb-4">
-                <div class="stat-card">
-                    <div class="stat-ic bg-success-soft"><i class="mdi mdi-account-multiple"></i></div>
-                    <small>Ishchilar soni</small>
-                    <h4>{{admin.workers.all.count}} <span style="font-size:13px;color:#9aa0ac;">ta</span></h4>
-                </div>
-            </div>
-            <div class="col-md-3 col-6 mb-4">
-                <div class="stat-card">
-                    <div class="stat-ic bg-danger-soft"><i class="mdi mdi-flag-outline"></i></div>
-                    <small>Jarimalar</small>
-                    <h4>{{admin.bugs_money|intcomma}} <span style="font-size:13px;color:#9aa0ac;">so'm</span></h4>
-                </div>
+            <div class="dashboard-date">
+                <i class="mdi mdi-calendar-month-outline"></i>
+                <span>{% now "d.m.Y" %}</span>
             </div>
         </div>
 
-        <!-- Trend + Financial doughnut -->
+        <section class="welcome-card" aria-labelledby="welcome-title">
+            <div class="welcome-copy">
+                <div class="welcome-eyebrow">
+                    <i class="mdi mdi-shield-check-outline"></i>
+                    Korxona boshqaruv paneli
+                </div>
+                <h2 id="welcome-title">Xush kelibsiz, {{ admin.user.first_name|default:admin.user.username }}</h2>
+                <p>Bugungi ishchilar, moliya va ishlab chiqarish holatini bir qarashda kuzating.</p>
+            </div>
+            <div class="welcome-mark" aria-hidden="true">
+                <i class="mdi mdi-sofa-outline"></i>
+            </div>
+        </section>
+
+        <div class="row metric-grid">
+            <div class="col-xl-3 col-md-6 col-6 mb-3">
+                <div class="metric-card">
+                    <div class="metric-top">
+                        <div class="metric-icon green"><i class="mdi mdi-cash-multiple"></i></div>
+                        <span class="metric-trend"><i class="mdi mdi-check-circle-outline"></i> To‘langan</span>
+                    </div>
+                    <div class="metric-label">Berilgan summa</div>
+                    <div class="metric-value">{{ admin.gave_money|intcomma }} <small>so‘m</small></div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6 col-6 mb-3">
+                <div class="metric-card">
+                    <div class="metric-top">
+                        <div class="metric-icon primary"><i class="mdi mdi-wallet-outline"></i></div>
+                        <span class="metric-trend"><i class="mdi mdi-clock-outline"></i> Qoldiq</span>
+                    </div>
+                    <div class="metric-label">Berilishi kerak</div>
+                    <div class="metric-value">{{ admin.workers_money|intcomma }} <small>so‘m</small></div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6 col-6 mb-3">
+                <div class="metric-card">
+                    <div class="metric-top">
+                        <div class="metric-icon amber"><i class="mdi mdi-account-group-outline"></i></div>
+                        <span class="metric-trend"><i class="mdi mdi-account-check-outline"></i> Faol</span>
+                    </div>
+                    <div class="metric-label">Ishchilar soni</div>
+                    <div class="metric-value">{{ admin.workers.all.count }} <small>ta</small></div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6 col-6 mb-3">
+                <div class="metric-card">
+                    <div class="metric-top">
+                        <div class="metric-icon red"><i class="mdi mdi-alert-circle-outline"></i></div>
+                        <span class="metric-trend"><i class="mdi mdi-information-outline"></i> Jarima</span>
+                    </div>
+                    <div class="metric-label">Jarimalar</div>
+                    <div class="metric-value">{{ admin.bugs_money|intcomma }} <small>so‘m</small></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-heading">
+            <h3>Tezkor amallar</h3>
+            <span>Eng ko‘p ishlatiladigan bo‘limlar</span>
+        </div>
+        <div class="row quick-grid">
+            <div class="col-xl-3 col-md-6 col-6 mb-3">
+                <a class="quick-action" href="/usta/add_worker/">
+                    <span class="quick-action-icon"><i class="mdi mdi-account-plus-outline"></i></span>
+                    <span class="quick-action-copy"><strong>Ishchi qo‘shish</strong><span>Yangi xodim yaratish</span></span>
+                    <i class="mdi mdi-chevron-right"></i>
+                </a>
+            </div>
+            <div class="col-xl-3 col-md-6 col-6 mb-3">
+                <a class="quick-action" href="/usta/add_work/">
+                    <span class="quick-action-icon"><i class="mdi mdi-clipboard-plus-outline"></i></span>
+                    <span class="quick-action-copy"><strong>Ish turi qo‘shish</strong><span>Yangi ish va narx</span></span>
+                    <i class="mdi mdi-chevron-right"></i>
+                </a>
+            </div>
+            <div class="col-xl-3 col-md-6 col-6 mb-3">
+                <a class="quick-action" href="/usta/give_money/">
+                    <span class="quick-action-icon"><i class="mdi mdi-cash-fast"></i></span>
+                    <span class="quick-action-copy"><strong>Pul berish</strong><span>Ishchilar hisobini to‘lash</span></span>
+                    <i class="mdi mdi-chevron-right"></i>
+                </a>
+            </div>
+            <div class="col-xl-3 col-md-6 col-6 mb-3">
+                <a class="quick-action" href="/usta/kassa/">
+                    <span class="quick-action-icon"><i class="mdi mdi-safe-outline"></i></span>
+                    <span class="quick-action-copy"><strong>Kassa</strong><span>Kirim va chiqimlar</span></span>
+                    <i class="mdi mdi-chevron-right"></i>
+                </a>
+            </div>
+        </div>
+
         <div class="row">
             <div class="col-lg-8">
-                <div class="chart-card">
-                    <div class="title">So'nggi 14 kunlik ish hajmi</div>
-                    <div class="sub">Kunlik jami ishlab chiqarilgan summa (so'm)</div>
-                    <canvas id="trendChart" height="110"></canvas>
-                </div>
+                <section class="dashboard-panel">
+                    <div class="panel-header">
+                        <div class="panel-title">
+                            <h3>So‘nggi 14 kunlik ish hajmi</h3>
+                            <p>Kunlik ishlab chiqarilgan jami summa</p>
+                        </div>
+                        <span class="panel-badge">14 kun</span>
+                    </div>
+                    <div class="panel-body">
+                        <div class="chart-area">
+                            <canvas id="trendChart" aria-label="14 kunlik ish hajmi grafigi"></canvas>
+                        </div>
+                    </div>
+                </section>
             </div>
             <div class="col-lg-4">
-                <div class="chart-card">
-                    <div class="title">Moliyaviy holat</div>
-                    <div class="sub">Umumiy taqsimot</div>
-                    <canvas id="finChart" height="200"></canvas>
-                </div>
+                <section class="dashboard-panel">
+                    <div class="panel-header">
+                        <div class="panel-title">
+                            <h3>Moliyaviy holat</h3>
+                            <p>Umumiy pul taqsimoti</p>
+                        </div>
+                    </div>
+                    <div class="panel-body">
+                        <div class="chart-area" style="height:190px;">
+                            <canvas id="finChart" aria-label="Moliyaviy holat grafigi"></canvas>
+                        </div>
+                        <div class="finance-summary">
+                            <div class="finance-row">
+                                <span class="finance-dot green"></span>
+                                <span class="finance-copy"><span>Berilgan</span><strong>{{ admin.gave_money|intcomma }} so‘m</strong></span>
+                            </div>
+                            <div class="finance-row">
+                                <span class="finance-dot primary"></span>
+                                <span class="finance-copy"><span>Berilishi kerak</span><strong>{{ admin.workers_money|intcomma }} so‘m</strong></span>
+                            </div>
+                            <div class="finance-row">
+                                <span class="finance-dot red"></span>
+                                <span class="finance-copy"><span>Jarimalar</span><strong>{{ admin.bugs_money|intcomma }} so‘m</strong></span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
             </div>
         </div>
 
-        <!-- Bar charts: workers + categories -->
-        <div class="row mb-2">
+        <div class="row">
             <div class="col-lg-6">
-                <div class="chart-card">
-                    <div class="title">Eng ko'p pul olishi kerak ishchilar</div>
-                    <div class="sub">Top 7 — balans bo'yicha</div>
-                    <canvas id="workerChart" height="200"></canvas>
-                </div>
+                <section class="dashboard-panel">
+                    <div class="panel-header">
+                        <div class="panel-title">
+                            <h3>Eng katta balansli ishchilar</h3>
+                            <p>To‘lanishi kerak bo‘lgan summalar</p>
+                        </div>
+                        <a class="panel-badge" href="/usta/workers/">Barchasi</a>
+                    </div>
+                    <div class="panel-body">
+                        <div class="rank-list">
+                            {% for worker in workers_b %}
+                            <div class="rank-row">
+                                <span class="rank-number">{{ forloop.counter }}</span>
+                                <span class="rank-avatar">{{ worker.user.first_name|first|default:worker.user.username|first|upper }}</span>
+                                <span class="rank-copy">
+                                    <strong>{{ worker.user.first_name }} {{ worker.user.last_name }}</strong>
+                                    <span>{{ worker.user.username }}</span>
+                                </span>
+                                <span class="rank-value">{{ worker.balance|intcomma }} <small>so‘m</small></span>
+                            </div>
+                            {% empty %}
+                            <div class="empty-state"><i class="mdi mdi-account-group-outline"></i>Ishchilar topilmadi</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </section>
             </div>
             <div class="col-lg-6">
-                <div class="chart-card">
-                    <div class="title">Eng qimmat ishlar</div>
-                    <div class="sub">Top 7 — narx bo'yicha</div>
-                    <canvas id="catChart" height="200"></canvas>
-                </div>
+                <section class="dashboard-panel">
+                    <div class="panel-header">
+                        <div class="panel-title">
+                            <h3>Eng qimmat ish turlari</h3>
+                            <p>Bir dona yoki birlik uchun narxlar</p>
+                        </div>
+                        <a class="panel-badge" href="/usta/works/">Barchasi</a>
+                    </div>
+                    <div class="panel-body">
+                        <div class="rank-list">
+                            {% for category in categories %}
+                            <div class="rank-row">
+                                <span class="rank-number">{{ forloop.counter }}</span>
+                                <span class="rank-avatar" style="background:#fff3dc;color:#c8871d;">
+                                    <i class="mdi mdi-clipboard-text-outline"></i>
+                                </span>
+                                <span class="rank-copy">
+                                    <strong>{{ category.name }}</strong>
+                                    <span>{{ category.type|default:"Ish turi" }}</span>
+                                </span>
+                                <span class="rank-value">{{ category.price|intcomma }} <small>so‘m</small></span>
+                            </div>
+                            {% empty %}
+                            <div class="empty-state"><i class="mdi mdi-clipboard-text-outline"></i>Ish turlari topilmadi</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </section>
             </div>
         </div>
-
     </div>
     <footer class="footer">
         <div class="d-sm-flex justify-content-center justify-content-sm-between">
@@ -136,104 +564,117 @@
 
 {{ trend_labels|json_script:"trend_labels" }}
 {{ trend_values|json_script:"trend_values" }}
-{{ worker_labels|json_script:"worker_labels" }}
-{{ worker_values|json_script:"worker_values" }}
-{{ cat_labels|json_script:"cat_labels" }}
-{{ cat_values|json_script:"cat_values" }}
 <script id="fin_data" type="application/json">[{{ fin_gave|default:0 }}, {{ fin_todo|default:0 }}, {{ fin_bugs|default:0 }}]</script>
 
 <script>
-    // Grafiklar Chart.js (wrapper oxirida ulanadi) yuklangach ishga tushadi.
     window.addEventListener('load', function () {
-        if (typeof Chart === 'undefined') { console.error('Chart.js yuklanmadi'); return; }
+        if (typeof Chart === 'undefined') {
+            console.error('Chart.js yuklanmadi');
+            return;
+        }
 
-        var C = {primary:'#4d83ff', warning:'#ffc100', success:'#71c016', danger:'#ff4747', purple:'#7859df'};
-        function J(id){ var el=document.getElementById(id); return el ? JSON.parse(el.textContent) : []; }
-        var money = function(v){ return Number(v).toLocaleString('ru-RU') + " so'm"; };
-        var kfmt = function(v){ return v>=1000000?(v/1000000)+'mln':(v>=1000?(v/1000)+'k':v); };
-        // Har bir grafik alohida — biri xato bersa, boshqalari ishlashda davom etadi.
-        function guard(fn){ try { fn(); } catch(e){ console.error('Chart error:', e); } }
+        var colors = {
+            primary:'#4d83ff',
+            green:'#32b67a',
+            red:'#ee6868',
+            grid:'#edf1f6',
+            muted:'#6b7485'
+        };
 
-        Chart.defaults.global.defaultFontColor = '#9aa0ac';
+        function readJson(id) {
+            var element = document.getElementById(id);
+            return element ? JSON.parse(element.textContent) : [];
+        }
+
+        function money(value) {
+            return Number(value || 0).toLocaleString('ru-RU') + " so‘m";
+        }
+
+        function compact(value) {
+            if (value >= 1000000) return (value / 1000000).toFixed(1).replace('.0', '') + ' mln';
+            if (value >= 1000) return (value / 1000).toFixed(1).replace('.0', '') + ' k';
+            return value;
+        }
+
+        function render(fn) {
+            try { fn(); }
+            catch (error) { console.error('Dashboard grafik xatosi:', error); }
+        }
+
+        Chart.defaults.global.defaultFontColor = colors.muted;
         Chart.defaults.global.defaultFontFamily = "'Roboto', sans-serif";
 
-        // 1) Trend line (area)
-        guard(function(){
-            var ctx = document.getElementById('trendChart').getContext('2d');
-            var grad = ctx.createLinearGradient(0,0,0,260);
-            grad.addColorStop(0,'rgba(77,131,255,.28)');
-            grad.addColorStop(1,'rgba(77,131,255,0)');
-            new Chart(ctx,{
+        render(function () {
+            var canvas = document.getElementById('trendChart');
+            var context = canvas.getContext('2d');
+            var gradient = context.createLinearGradient(0, 0, 0, 260);
+            gradient.addColorStop(0, 'rgba(77,131,255,.26)');
+            gradient.addColorStop(1, 'rgba(77,131,255,0)');
+
+            new Chart(context, {
                 type:'line',
-                data:{ labels:J('trend_labels'), datasets:[{
-                    label:'Kunlik summa', data:J('trend_values'),
-                    borderColor:C.primary, backgroundColor:grad, borderWidth:3,
-                    pointBackgroundColor:'#fff', pointBorderColor:C.primary, pointBorderWidth:2,
-                    pointRadius:4, pointHoverRadius:6, fill:true, lineTension:.35
-                }]},
-                options:{ responsive:true, maintainAspectRatio:true, legend:{display:false},
-                    tooltips:{callbacks:{label:function(t){return money(t.yLabel);}}},
-                    scales:{ yAxes:[{gridLines:{color:'#f0f2f6',drawBorder:false},
-                        ticks:{callback:kfmt}}], xAxes:[{gridLines:{display:false}}] }
+                data:{
+                    labels:readJson('trend_labels'),
+                    datasets:[{
+                        label:'Kunlik summa',
+                        data:readJson('trend_values'),
+                        borderColor:colors.primary,
+                        backgroundColor:gradient,
+                        borderWidth:3,
+                        pointBackgroundColor:'#fff',
+                        pointBorderColor:colors.primary,
+                        pointBorderWidth:2,
+                        pointRadius:4,
+                        pointHoverRadius:6,
+                        fill:true,
+                        lineTension:.35
+                    }]
+                },
+                options:{
+                    responsive:true,
+                    maintainAspectRatio:false,
+                    legend:{display:false},
+                    tooltips:{callbacks:{label:function(item){ return money(item.yLabel); }}},
+                    scales:{
+                        yAxes:[{
+                            gridLines:{color:colors.grid,drawBorder:false},
+                            ticks:{callback:compact,padding:8}
+                        }],
+                        xAxes:[{gridLines:{display:false},ticks:{padding:8}}]
+                    }
                 }
             });
         });
 
-        // 2) Financial doughnut
-        guard(function(){
-            var ctx = document.getElementById('finChart').getContext('2d');
-            new Chart(ctx,{
+        render(function () {
+            var canvas = document.getElementById('finChart');
+            var data = JSON.parse(document.getElementById('fin_data').textContent);
+            new Chart(canvas.getContext('2d'), {
                 type:'doughnut',
-                data:{ labels:['Berilgan','Berilishi kerak','Jarima'],
-                    datasets:[{ data:J('fin_data'),
-                        backgroundColor:[C.success,C.primary,C.danger], borderWidth:0 }]},
-                options:{ responsive:true, cutoutPercentage:68,
-                    legend:{position:'bottom', labels:{boxWidth:12,padding:14}},
-                    tooltips:{callbacks:{label:function(t,d){return d.labels[t.index]+': '+money(d.datasets[0].data[t.index]);}}}
+                data:{
+                    labels:['Berilgan','Berilishi kerak','Jarima'],
+                    datasets:[{
+                        data:data,
+                        backgroundColor:[colors.green,colors.primary,colors.red],
+                        borderWidth:0,
+                        hoverBorderWidth:0
+                    }]
+                },
+                options:{
+                    responsive:true,
+                    maintainAspectRatio:false,
+                    cutoutPercentage:72,
+                    legend:{display:false},
+                    tooltips:{
+                        callbacks:{
+                            label:function(item, chart){
+                                return chart.labels[item.index] + ': ' + money(chart.datasets[0].data[item.index]);
+                            }
+                        }
+                    }
                 }
             });
         });
-
-        // 3) Workers horizontal bar
-        guard(function(){
-            var ctx = document.getElementById('workerChart').getContext('2d');
-            new Chart(ctx,{
-                type:'horizontalBar',
-                data:{ labels:J('worker_labels'), datasets:[{
-                    data:J('worker_values'), backgroundColor:C.purple, barPercentage:.6 }]},
-                options:{ responsive:true, legend:{display:false},
-                    tooltips:{callbacks:{label:function(t){return money(t.xLabel);}}},
-                    scales:{ xAxes:[{gridLines:{color:'#f0f2f6',drawBorder:false},
-                        ticks:{callback:kfmt}}], yAxes:[{gridLines:{display:false}}] }
-                }
-            });
-        });
-
-        // 4) Categories bar
-        guard(function(){
-            var ctx = document.getElementById('catChart').getContext('2d');
-            new Chart(ctx,{
-                type:'bar',
-                data:{ labels:J('cat_labels'), datasets:[{
-                    data:J('cat_values'), backgroundColor:C.warning, barPercentage:.6 }]},
-                options:{ responsive:true, legend:{display:false},
-                    tooltips:{callbacks:{label:function(t){return money(t.yLabel);}}},
-                    scales:{ yAxes:[{gridLines:{color:'#f0f2f6',drawBorder:false},
-                        ticks:{callback:kfmt}}], xAxes:[{gridLines:{display:false}}] }
-                }
-            });
-        });
-
-        // status-change (jQuery vendor bundle'da mavjud)
-        if (window.jQuery) {
-            jQuery('.status-change').on('change', function () {
-                var $t = jQuery(this);
-                jQuery.ajax({ url:'/status_work/', type:'get',
-                    data:{status:$t.prop('checked'), id:$t.data('id'), wid:$t.data('wid')},
-                    success:function(r){ console.log(r['response']); } });
-            });
-        }
     });
 </script>
-
 {% endblock wrapper %}
